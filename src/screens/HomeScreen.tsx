@@ -13,6 +13,9 @@ import {
 import withObservables from '@nozbe/with-observables';
 import { database, Account, Transaction } from '../database';
 import { AccountService, TransactionService } from '../database/services';
+import AddTransactionModal from '../components/AddTransactionModal';
+import TransferModal from '../components/TransferModal';
+import ReportsModal from '../screens/ReportsModal';
 
 interface HomeScreenProps {
   accounts: Account[];
@@ -22,45 +25,63 @@ interface HomeScreenProps {
 const HomeScreen: React.FC<HomeScreenProps> = ({ accounts, recentTransactions }) => {
   const theme = useTheme();
   const [monthlyStats, setMonthlyStats] = useState({ income: 0, expenses: 0, balance: 0 });
+  const [modalVisible, setModalVisible] = useState(false);
+  const [modalType, setModalType] = useState<'income' | 'expense'>('expense');
+  const [transferModalVisible, setTransferModalVisible] = useState(false);
+  const [reportsModalVisible, setReportsModalVisible] = useState(false);
   
-  const userName = 'María González';
+  const userName = 'Javier Orellana';
 
   useEffect(() => {
-    const loadMonthlyStats = async () => {
-      const now = new Date();
-      const stats = await TransactionService.getMonthlyStats(now.getFullYear(), now.getMonth() + 1);
-      setMonthlyStats(stats);
-    };
-
     loadMonthlyStats();
   }, []);
+
+  const loadMonthlyStats = async () => {
+    const now = new Date();
+    const stats = await TransactionService.getMonthlyStats(now.getFullYear(), now.getMonth() + 1);
+    setMonthlyStats(stats);
+  };
 
   // Calcular balance total
   const totalBalance = accounts.reduce((sum, account) => sum + account.balance, 0);
 
   const handleAddTransaction = () => {
-    // TODO: Navegar a pantalla de agregar transacción
-    console.log('Agregar transacción');
+    setModalType('expense');
+    setModalVisible(true);
   };
 
   const handleAddIncome = () => {
-    // TODO: Abrir modal para agregar ingreso
-    console.log('Agregar ingreso');
+    setModalType('income');
+    setModalVisible(true);
   };
 
   const handleAddExpense = () => {
-    // TODO: Abrir modal para agregar gasto
-    console.log('Agregar gasto');
+    setModalType('expense');
+    setModalVisible(true);
   };
 
   const handleTransfer = () => {
-    // TODO: Abrir modal para transferencia
-    console.log('Transferir');
+    setTransferModalVisible(true);
   };
 
   const handleReports = () => {
-    // TODO: Navegar a reportes
-    console.log('Ver reportes');
+    setReportsModalVisible(true);
+  };
+
+  const handleModalDismiss = () => {
+    setModalVisible(false);
+    // Recargar estadísticas cuando se cierre el modal
+    loadMonthlyStats();
+  };
+
+  const handleTransferModalDismiss = () => {
+    setTransferModalVisible(false);
+    // Recargar estadísticas cuando se cierre el modal de transferencias
+    loadMonthlyStats();
+  };
+
+  const handleReportsModalDismiss = () => {
+    setReportsModalVisible(false);
   };
 
   return (
@@ -232,25 +253,7 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ accounts, recentTransactions })
           </Card.Content>
         </Card>
 
-        {/* Botones de Navegación */}
-        <View style={{ marginTop: 24, gap: 12, marginBottom: 32 }}>
-          <Button 
-            mode="contained" 
-            icon="chart-box-outline"
-            onPress={handleReports}
-            style={{ paddingVertical: 8 }}
-          >
-            Ver Reportes Detallados
-          </Button>
-          <Button 
-            mode="outlined" 
-            icon="cog-outline"
-            onPress={() => {}}
-            style={{ paddingVertical: 8 }}
-          >
-            Configuración
-          </Button>
-        </View>
+       
       </ScrollView>
 
       {/* FAB para agregar transacción */}
@@ -263,6 +266,25 @@ const HomeScreen: React.FC<HomeScreenProps> = ({ accounts, recentTransactions })
           bottom: 0,
         }}
         onPress={handleAddTransaction}
+      />
+
+      {/* Modal de agregar transacción */}
+      <AddTransactionModal
+        visible={modalVisible}
+        onDismiss={handleModalDismiss}
+        initialType={modalType}
+      />
+
+      {/* Modal de transferencias */}
+      <TransferModal
+        visible={transferModalVisible}
+        onDismiss={handleTransferModalDismiss}
+      />
+
+      {/* Modal de reportes */}
+      <ReportsModal
+        visible={reportsModalVisible}
+        onDismiss={handleReportsModalDismiss}
       />
     </View>
   );

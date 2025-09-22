@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 1,
+  version: 2, // Incrementamos la versión
   tables: [
     // Tabla de Cuentas (Cuentas bancarias, efectivo, etc.)
     tableSchema({
@@ -13,6 +13,8 @@ export const schema = appSchema({
         { name: 'currency', type: 'string' },
         { name: 'color', type: 'string' },
         { name: 'icon', type: 'string' },
+        { name: 'bank_id', type: 'string', isOptional: true }, // Referencia al banco
+        { name: 'account_number', type: 'string', isOptional: true },
         { name: 'is_active', type: 'boolean' },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
@@ -80,6 +82,60 @@ export const schema = appSchema({
         { name: 'color', type: 'string' },
         { name: 'icon', type: 'string' },
         { name: 'is_active', type: 'boolean' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+
+    // Tabla de Bancos
+    tableSchema({
+      name: 'banks',
+      columns: [
+        { name: 'name', type: 'string' },
+        { name: 'code', type: 'string' },
+        { name: 'logo_url', type: 'string' },
+        { name: 'color', type: 'string' },
+        { name: 'country', type: 'string' },
+        { name: 'website', type: 'string' },
+        { name: 'phone', type: 'string' },
+        { name: 'is_active', type: 'boolean' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+
+    // Tabla de Monedas
+    tableSchema({
+      name: 'currencies',
+      columns: [
+        { name: 'code', type: 'string' },
+        { name: 'name', type: 'string' },
+        { name: 'symbol', type: 'string' },
+        { name: 'exchange_rate', type: 'number' },
+        { name: 'decimal_places', type: 'number' },
+        { name: 'is_base', type: 'boolean' },
+        { name: 'is_active', type: 'boolean' },
+        { name: 'created_at', type: 'number' },
+        { name: 'updated_at', type: 'number' },
+      ],
+    }),
+
+    // Tabla de Perfil de Usuario
+    tableSchema({
+      name: 'user_profile',
+      columns: [
+        { name: 'first_name', type: 'string' },
+        { name: 'last_name', type: 'string' },
+        { name: 'email', type: 'string' },
+        { name: 'phone', type: 'string' },
+        { name: 'avatar_url', type: 'string', isOptional: true },
+        { name: 'date_of_birth', type: 'string', isOptional: true },
+        { name: 'occupation', type: 'string', isOptional: true },
+        { name: 'monthly_income', type: 'number' },
+        { name: 'default_currency', type: 'string' },
+        { name: 'theme_preference', type: 'string' },
+        { name: 'notifications_enabled', type: 'boolean' },
+        { name: 'biometric_enabled', type: 'boolean' },
         { name: 'created_at', type: 'number' },
         { name: 'updated_at', type: 'number' },
       ],

@@ -13,7 +13,7 @@ export default class Transaction extends Model {
   @field('category_id') categoryId!: string;
   @field('to_account_id') toAccountId?: string;
   @field('notes') notes?: string;
-  @readonly @date('date') date!: Date;
+  @date('date') date!: Date;
 
   @readonly @date('created_at') createdAt!: Date;
   @readonly @date('updated_at') updatedAt!: Date;

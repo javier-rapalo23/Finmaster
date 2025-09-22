@@ -1,5 +1,5 @@
 import { Model } from '@nozbe/watermelondb';
-import { field, readonly, date, children } from '@nozbe/watermelondb/decorators';
+import { field, readonly, date, children, relation } from '@nozbe/watermelondb/decorators';
 
 export type AccountType = 'bank' | 'cash' | 'credit' | 'savings';
 
@@ -12,6 +12,8 @@ export default class Account extends Model {
   @field('currency') currency!: string;
   @field('color') color!: string;
   @field('icon') icon!: string;
+  @field('bank_id') bankId!: string;
+  @field('account_number') accountNumber!: string;
   @field('is_active') isActive!: boolean;
 
   @readonly @date('created_at') createdAt!: Date;
@@ -20,6 +22,7 @@ export default class Account extends Model {
   // Relaciones
   @children('transactions') transactions: any;
   @children('savings_goals') savingsGoals: any;
+  @relation('banks', 'bank_id') bank: any;
 
   // Métodos
   async updateBalance(amount: number): Promise<void> {
