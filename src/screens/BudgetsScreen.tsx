@@ -45,6 +45,7 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
     amount: '',
     period: 'monthly' as BudgetPeriod,
     categoryId: '',
+    resetDay: 1,
     startDate: new Date(),
     endDate: new Date(),
   });
@@ -64,6 +65,7 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
       amount: '',
       period: 'monthly',
       categoryId: '',
+      resetDay: 1,
       startDate: now,
       endDate: nextMonth,
     });
@@ -80,7 +82,8 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
       name: budget.name,
       amount: budget.amount.toString(),
       period: budget.period,
-      categoryId: budget.categoryId,
+      categoryId: budget.categoryId || '',
+      resetDay: budget.resetDay,
       startDate: budget.startDate,
       endDate: budget.endDate,
     });
@@ -111,7 +114,8 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
           name: formData.name.trim(),
           amount,
           period: formData.period,
-          categoryId: formData.categoryId,
+          categoryId: formData.categoryId || undefined,
+          resetDay: formData.resetDay,
           startDate: formData.startDate,
           endDate: formData.endDate,
         });
@@ -120,7 +124,8 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
           name: formData.name.trim(),
           amount,
           period: formData.period,
-          categoryId: formData.categoryId,
+          categoryId: formData.categoryId || undefined,
+          resetDay: formData.resetDay,
           startDate: formData.startDate,
           endDate: formData.endDate,
         });
@@ -168,17 +173,35 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
     return categories.find(cat => cat.id === categoryId);
   };
 
+  // Función helper para agregar transparencia a colores
+  const addTransparency = (color: string, opacity: string = '20') => {
+    // Si ya es un color rgba, no agregar opacity
+    if (color.includes('rgba')) {
+      return color;
+    }
+    // Si es hex, agregar opacity
+    if (color.startsWith('#')) {
+      return color + opacity;
+    }
+    // Si es otro formato, convertir a rgba
+    return `rgba(${color}, 0.12)`;
+  };
+
   const getBudgetProgress = (budget: Budget) => {
-    // Aquí podrías calcular el progreso real basado en las transacciones
-    // Por ahora retornamos un valor simulado
-    return Math.random() * 100;
+    return budget.progressPercentage;
   };
 
   const getBudgetStatus = (budget: Budget) => {
-    const progress = getBudgetProgress(budget);
-    if (progress >= 100) return { color: theme.colors.error, text: 'Excedido' };
-    if (progress >= 80) return { color: theme.colors.tertiary, text: 'Cerca del límite' };
-    return { color: theme.colors.primary, text: 'En progreso' };
+    switch (budget.alertLevel) {
+      case 'over':
+        return { color: theme.colors.error, text: 'Excedido' };
+      case 'high':
+        return { color: '#ff9800', text: 'Crítico' };
+      case 'medium':
+        return { color: '#ffc107', text: 'Precaución' };
+      default:
+        return { color: theme.colors.primary, text: 'En progreso' };
+    }
   };
 
   const totalBudget = budgets.reduce((total, budget) => total + budget.amount, 0);
@@ -220,7 +243,7 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
           </Card>
         ) : (
           budgets.map((budget) => {
-            const category = getCategoryById(budget.categoryId);
+            const category = budget.categoryId ? getCategoryById(budget.categoryId) : null;
             const progress = getBudgetProgress(budget);
             const status = getBudgetStatus(budget);
             
@@ -237,7 +260,7 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
                           <Chip
                             icon={category.icon}
                             compact
-                            style={[styles.categoryChip, { backgroundColor: category.color + '20' }]}
+                            style={[styles.categoryChip, { backgroundColor: addTransparency(category.color) }]}
                           >
                             {category.name}
                           </Chip>
@@ -268,7 +291,7 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
                     </Text>
                     <Chip
                       compact
-                      style={[styles.statusChip, { backgroundColor: status.color + '20' }]}
+                      style={[styles.statusChip, { backgroundColor: addTransparency(status.color) }]}
                       textStyle={{ color: status.color }}
                     >
                       {status.text}
@@ -276,14 +299,29 @@ const BudgetsScreen: React.FC<BudgetsScreenProps> = ({ budgets, categories }) =>
                   </View>
 
                   <View style={styles.progressSection}>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                      <Text variant="bodySmall">
+                        Gastado: {budget.formattedSpent}
+                      </Text>
+                      <Text variant="bodySmall">
+                        Restante: {budget.formattedRemaining}
+                      </Text>
+                    </View>
                     <ProgressBar
                       progress={progress / 100}
                       color={status.color}
                       style={styles.progressBar}
                     />
-                    <Text variant="bodySmall" style={styles.progressText}>
-                      {progress.toFixed(1)}% utilizado
-                    </Text>
+                    <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 4 }}>
+                      <Text variant="bodySmall" style={styles.progressText}>
+                        {progress.toFixed(1)}% utilizado
+                      </Text>
+                      {budget.isOverBudget && (
+                        <Text variant="bodySmall" style={{ color: theme.colors.error }}>
+                          Excedido por ${(budget.spent - budget.amount).toLocaleString('es-ES', { minimumFractionDigits: 2 })}
+                        </Text>
+                      )}
+                    </View>
                   </View>
 
                   {budget.daysRemaining <= 7 && (

@@ -236,7 +236,7 @@ const BanksScreen: React.FC<BanksScreenProps> = ({ banks, navigation }) => {
                   {countryBanks.map((bank) => (
                     <List.Item
                       key={bank.id}
-                      title={bank.name}
+                      title={`${bank.name} - ${bank.country}`}
                       description={`Código: ${bank.code}`}
                       left={() => (
                         <Avatar.Icon

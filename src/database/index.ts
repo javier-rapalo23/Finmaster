@@ -53,6 +53,7 @@ export const initializeDefaultData = async () => {
         { name: 'Salud', icon: 'medical-bag', color: '#FECA57' },
         { name: 'Educación', icon: 'school', color: '#FF9FF3' },
         { name: 'Compras', icon: 'shopping', color: '#54A0FF' },
+        { name: 'Vivienda', icon: 'home', color: '#FF7675' },
         { name: 'Otros', icon: 'dots-horizontal', color: '#5F27CD' },
       ];
 

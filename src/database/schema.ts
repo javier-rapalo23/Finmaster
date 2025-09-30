@@ -1,7 +1,7 @@
 import { appSchema, tableSchema } from '@nozbe/watermelondb';
 
 export const schema = appSchema({
-  version: 2, // Incrementamos la versión
+  version: 3, // Incrementamos la versión para presupuestos vinculados
   tables: [
     // Tabla de Cuentas (Cuentas bancarias, efectivo, etc.)
     tableSchema({
@@ -45,6 +45,7 @@ export const schema = appSchema({
         { name: 'type', type: 'string' }, // 'income', 'expense', 'transfer'
         { name: 'account_id', type: 'string' },
         { name: 'category_id', type: 'string' },
+        { name: 'budget_id', type: 'string', isOptional: true }, // Vínculo con presupuesto
         { name: 'to_account_id', type: 'string', isOptional: true }, // Para transferencias
         { name: 'date', type: 'number' },
         { name: 'notes', type: 'string', isOptional: true },
@@ -59,8 +60,10 @@ export const schema = appSchema({
       columns: [
         { name: 'name', type: 'string' },
         { name: 'amount', type: 'number' },
+        { name: 'spent', type: 'number' }, // Gastado en el período actual
         { name: 'period', type: 'string' }, // 'monthly', 'weekly', 'yearly'
-        { name: 'category_id', type: 'string' },
+        { name: 'reset_day', type: 'number' }, // Día del mes para reset (1-31)
+        { name: 'category_id', type: 'string', isOptional: true }, // Ahora opcional para flexibilidad
         { name: 'start_date', type: 'number' },
         { name: 'end_date', type: 'number' },
         { name: 'is_active', type: 'boolean' },

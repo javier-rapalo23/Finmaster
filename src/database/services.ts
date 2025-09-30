@@ -1,5 +1,6 @@
 import { database, Account, Category, Transaction, Budget, SavingsGoal, Bank, Currency, UserProfile } from './index';
 import { Q } from '@nozbe/watermelondb';
+import { BudgetTrackingService } from './BudgetTrackingService';
 
 // Servicios para Account
 export const AccountService = {
@@ -125,6 +126,36 @@ export const CategoryService = {
         category.isActive = true;
       });
     });
+  },
+
+  // Actualizar categoría existente
+  update: async (categoryId: string, data: {
+    name: string;
+    type: 'income' | 'expense';
+    color: string;
+    icon: string;
+    parentId?: string;
+  }) => {
+    return database.write(async () => {
+      const category = await database.get<Category>('categories').find(categoryId);
+      return category.update(cat => {
+        cat.name = data.name;
+        cat.type = data.type;
+        cat.color = data.color;
+        cat.icon = data.icon;
+        if (data.parentId) cat.parentId = data.parentId;
+      });
+    });
+  },
+
+  // Eliminar categoría (marcar como inactiva)
+  delete: async (categoryId: string) => {
+    return database.write(async () => {
+      const category = await database.get<Category>('categories').find(categoryId);
+      return category.update(cat => {
+        cat.isActive = false;
+      });
+    });
   }
 };
 
@@ -157,6 +188,7 @@ export const TransactionService = {
     type: 'income' | 'expense' | 'transfer';
     accountId: string;
     categoryId: string;
+    budgetId?: string;
     toAccountId?: string;
     notes?: string;
     date?: Date;
@@ -168,6 +200,7 @@ export const TransactionService = {
         tx.type = data.type;
         tx.accountId = data.accountId;
         tx.categoryId = data.categoryId;
+        if (data.budgetId) tx.budgetId = data.budgetId;
         if (data.toAccountId) tx.toAccountId = data.toAccountId;
         if (data.notes) tx.notes = data.notes;
         tx.date = data.date || new Date();
@@ -185,6 +218,14 @@ export const TransactionService = {
         const toAccount = await database.get<Account>('accounts').find(data.toAccountId);
         await toAccount.update(acc => {
           acc.balance = acc.balance + data.amount;
+        });
+      }
+
+      // Actualizar presupuesto si está asignado y no es transferencia entre cuentas propias
+      if (data.budgetId && data.type !== 'transfer') {
+        const budget = await database.get<Budget>('budgets').find(data.budgetId);
+        await budget.update(budget => {
+          budget.spent += Math.abs(data.amount);
         });
       }
 
@@ -224,7 +265,8 @@ export const BudgetService = {
     name: string;
     amount: number;
     period: 'monthly' | 'weekly' | 'yearly';
-    categoryId: string;
+    categoryId?: string;
+    resetDay?: number;
     startDate: Date;
     endDate: Date;
   }) => {
@@ -232,8 +274,10 @@ export const BudgetService = {
       return database.get<Budget>('budgets').create(budget => {
         budget.name = data.name;
         budget.amount = data.amount;
+        budget.spent = 0;
         budget.period = data.period;
-        budget.categoryId = data.categoryId;
+        if (data.categoryId) budget.categoryId = data.categoryId;
+        budget.resetDay = data.resetDay || 1;
         budget.startDate = data.startDate;
         budget.endDate = data.endDate;
         budget.isActive = true;
@@ -246,7 +290,8 @@ export const BudgetService = {
     name: string;
     amount: number;
     period: 'monthly' | 'weekly' | 'yearly';
-    categoryId: string;
+    categoryId?: string;
+    resetDay?: number;
     startDate: Date;
     endDate: Date;
   }) => {
@@ -258,7 +303,8 @@ export const BudgetService = {
     name: string;
     amount: number;
     period: 'monthly' | 'weekly' | 'yearly';
-    categoryId: string;
+    categoryId?: string;
+    resetDay?: number;
     startDate: Date;
     endDate: Date;
   }) => {
@@ -268,7 +314,8 @@ export const BudgetService = {
         bdg.name = data.name;
         bdg.amount = data.amount;
         bdg.period = data.period;
-        bdg.categoryId = data.categoryId;
+        if (data.categoryId) bdg.categoryId = data.categoryId;
+        if (data.resetDay) bdg.resetDay = data.resetDay;
         bdg.startDate = data.startDate;
         bdg.endDate = data.endDate;
       });

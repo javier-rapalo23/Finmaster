@@ -79,8 +79,7 @@ const SettingsScreen: React.FC<SettingsScreenProps> = ({ navigation }) => {
           description: 'Personalizar categorías de ingresos y gastos',
           icon: 'tag-multiple',
           onPress: () => {
-            // TODO: Navegar a CategoriesScreen
-            console.log('Navegar a Categorías');
+            navigation?.navigate('Categories');
           },
         },
       ],

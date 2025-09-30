@@ -11,6 +11,7 @@ export default class Transaction extends Model {
   @field('type') type!: TransactionType;
   @field('account_id') accountId!: string;
   @field('category_id') categoryId!: string;
+  @field('budget_id') budgetId?: string;
   @field('to_account_id') toAccountId?: string;
   @field('notes') notes?: string;
   @date('date') date!: Date;
@@ -21,6 +22,7 @@ export default class Transaction extends Model {
   // Relaciones
   @relation('accounts', 'account_id') account: any;
   @relation('categories', 'category_id') category: any;
+  @relation('budgets', 'budget_id') budget: any;
   @relation('accounts', 'to_account_id') toAccount: any;
 
   get formattedAmount(): string {

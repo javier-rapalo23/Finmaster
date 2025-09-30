@@ -13,6 +13,7 @@ import SettingsScreen from '../screens/SettingsScreen';
 import BanksScreen from '../screens/BanksScreen';
 import CurrenciesScreen from '../screens/CurrenciesScreen';
 import UserProfileScreen from '../screens/UserProfileScreen';
+import CategoriesScreen from '../screens/CategoriesScreen';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -40,6 +41,11 @@ function SettingsStack() {
         name="UserProfile" 
         component={UserProfileScreen} 
         options={{ title: 'Perfil de Usuario', headerShown: false  }}
+      />
+      <Stack.Screen 
+        name="Categories" 
+        component={CategoriesScreen} 
+        options={{ title: 'Gestión de Categorías', headerShown: false  }}
       />
     </Stack.Navigator>
   );

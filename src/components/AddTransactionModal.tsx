@@ -11,9 +11,12 @@ import {
   Chip,
   useTheme,
   SegmentedButtons,
+  IconButton,
+  ProgressBar,
 } from 'react-native-paper';
-import { Account, Category } from '../database';
-import { AccountService, CategoryService, TransactionService } from '../database/services';
+import { Account, Category, Budget } from '../database';
+import { AccountService, CategoryService, TransactionService, BudgetService } from '../database/services';
+import { BudgetTrackingService } from '../database/BudgetTrackingService';
 
 interface AddTransactionModalProps {
   visible: boolean;
@@ -34,6 +37,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
   const [description, setDescription] = useState('');
   const [selectedAccount, setSelectedAccount] = useState<string>('');
   const [selectedCategory, setSelectedCategory] = useState<string>('');
+  const [selectedBudget, setSelectedBudget] = useState<string>('');
   const [notes, setNotes] = useState('');
   const [selectedDate, setSelectedDate] = useState(new Date());
   const [loading, setLoading] = useState(false);
@@ -41,6 +45,8 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
   // Estados de datos
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [budgets, setBudgets] = useState<Budget[]>([]);
+  const [suggestedBudget, setSuggestedBudget] = useState<Budget | null>(null);
 
   // Cargar datos iniciales
   useEffect(() => {
@@ -52,13 +58,15 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
 
   const loadInitialData = async () => {
     try {
-      const [accountsData, categoriesData] = await Promise.all([
+      const [accountsData, categoriesData, budgetsData] = await Promise.all([
         AccountService.getAll().fetch(),
-        CategoryService.getByType(transactionType).fetch()
+        CategoryService.getByType(transactionType).fetch(),
+        BudgetService.getActive().fetch()
       ]);
       
       setAccounts(accountsData);
       setCategories(categoriesData);
+      setBudgets(budgetsData);
       
       // Seleccionar la primera cuenta si no hay ninguna seleccionada
       if (accountsData.length > 0 && !selectedAccount) {
@@ -78,7 +86,32 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
         .catch(console.error);
     }
     setSelectedCategory(''); // Limpiar categoría seleccionada
+    setSelectedBudget(''); // Limpiar presupuesto seleccionado
   }, [transactionType, visible]);
+
+  // Sugerir presupuesto cuando cambia la categoría
+  useEffect(() => {
+    const suggestBudgetForCategory = async () => {
+      if (selectedCategory) {
+        try {
+          const suggested = await BudgetTrackingService.suggestBudget(selectedCategory, transactionType);
+          setSuggestedBudget(suggested);
+          
+          // Auto-seleccionar si hay sugerencia y no hay presupuesto seleccionado
+          if (suggested && !selectedBudget) {
+            setSelectedBudget(suggested.id);
+          }
+        } catch (error) {
+          console.error('Error suggesting budget:', error);
+          setSuggestedBudget(null);
+        }
+      } else {
+        setSuggestedBudget(null);
+      }
+    };
+
+    suggestBudgetForCategory();
+  }, [selectedCategory, transactionType]);
 
   const handleSubmit = async () => {
     // Validaciones
@@ -111,6 +144,7 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
         type: transactionType,
         accountId: selectedAccount,
         categoryId: selectedCategory,
+        budgetId: selectedBudget || undefined,
         notes: notes.trim() || undefined,
         date: selectedDate,
       });
@@ -134,7 +168,9 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
     setDescription('');
     setNotes('');
     setSelectedCategory('');
+    setSelectedBudget('');
     setSelectedDate(new Date());
+    setSuggestedBudget(null);
     setLoading(false);
     onDismiss();
   };
@@ -273,6 +309,95 @@ const AddTransactionModal: React.FC<AddTransactionModalProps> = ({
               </View>
             </Card.Content>
           </Card>
+
+          {/* Presupuestos */}
+          {budgets.length > 0 && (
+            <Card style={{ marginBottom: 16 }} mode="outlined">
+              <Card.Content>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+                  <Text variant="titleMedium">Presupuesto (Opcional)</Text>
+                  {suggestedBudget && (
+                    <Chip 
+                      mode="outlined" 
+                      compact 
+                      style={{ marginLeft: 8 }}
+                      textStyle={{ fontSize: 10 }}
+                    >
+                      Sugerido
+                    </Chip>
+                  )}
+                </View>
+                
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+                  <Chip
+                    selected={!selectedBudget}
+                    onPress={() => setSelectedBudget('')}
+                    mode={!selectedBudget ? 'flat' : 'outlined'}
+                  >
+                    Sin presupuesto
+                  </Chip>
+                  {budgets.map((budget) => (
+                    <Chip
+                      key={budget.id}
+                      selected={selectedBudget === budget.id}
+                      onPress={() => setSelectedBudget(budget.id)}
+                      mode={selectedBudget === budget.id ? 'flat' : 'outlined'}
+                      style={{ 
+                        backgroundColor: selectedBudget === budget.id 
+                          ? budget.alertColor 
+                          : 'transparent' 
+                      }}
+                    >
+                      {budget.name}
+                    </Chip>
+                  ))}
+                </View>
+
+                {/* Mostrar información del presupuesto seleccionado */}
+                {selectedBudget && (() => {
+                  const budget = budgets.find(b => b.id === selectedBudget);
+                  if (!budget) return null;
+                  
+                  const willSpend = parseFloat(amount) || 0;
+                  const newSpent = budget.spent + willSpend;
+                  const newPercentage = budget.amount > 0 ? (newSpent / budget.amount) * 100 : 0;
+                  
+                  return (
+                    <Card mode="outlined" style={{ marginTop: 8, backgroundColor: theme.colors.surfaceVariant }}>
+                      <Card.Content style={{ paddingVertical: 12 }}>
+                        <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 8 }}>
+                          <Text variant="bodySmall">
+                            Gastado: {budget.formattedSpent} / {budget.formattedAmount}
+                          </Text>
+                          <Text variant="bodySmall" style={{ color: budget.alertColor }}>
+                            {Math.round(budget.progressPercentage)}%
+                          </Text>
+                        </View>
+                        <ProgressBar 
+                          progress={budget.progressPercentage / 100} 
+                          color={budget.alertColor}
+                          style={{ marginBottom: 8 }}
+                        />
+                        {willSpend > 0 && (
+                          <View>
+                            <Text variant="bodySmall" style={{ fontStyle: 'italic' }}>
+                              Después de esta transacción: ${newSpent.toLocaleString('es-ES', { minimumFractionDigits: 2 })} 
+                              ({Math.round(newPercentage)}%)
+                            </Text>
+                            {newPercentage > 100 && (
+                              <Text variant="bodySmall" style={{ color: theme.colors.error, marginTop: 4 }}>
+                                ⚠️ Excederá el presupuesto
+                              </Text>
+                            )}
+                          </View>
+                        )}
+                      </Card.Content>
+                    </Card>
+                  );
+                })()}
+              </Card.Content>
+            </Card>
+          )}
 
           {/* Notas (opcional) */}
           <TextInput

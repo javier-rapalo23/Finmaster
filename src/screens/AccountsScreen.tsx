@@ -221,7 +221,7 @@ const AccountsScreen: React.FC<AccountsScreenProps> = ({ accounts, banks, curren
             const typeInfo = getAccountTypeInfo(account.type);
             const selectedBank = banks.find(bank => bank.id === account.bankId);
             const description = account.type === 'bank' && selectedBank 
-              ? `${typeInfo.label} - ${selectedBank.name}` 
+              ? `${typeInfo.label} - ${selectedBank.name} (${selectedBank.country})` 
               : typeInfo.label;
             
             return (
@@ -331,7 +331,7 @@ const AccountsScreen: React.FC<AccountsScreenProps> = ({ accounts, banks, curren
                       contentStyle={styles.menuButton}
                       style={styles.input}
                     >
-                      {getSelectedBank()?.name || 'Seleccionar banco'}
+                      {getSelectedBank() ? `${getSelectedBank()?.name} - ${getSelectedBank()?.country}` : 'Seleccionar banco'}
                     </Button>
                   }
                   anchorPosition="bottom"
@@ -343,7 +343,7 @@ const AccountsScreen: React.FC<AccountsScreenProps> = ({ accounts, banks, curren
                         setFormData({ ...formData, bankId: bank.id });
                         setBankMenuVisible(false);
                       }}
-                      title={bank.name}
+                      title={`${bank.name} - ${bank.country}`}
                       leadingIcon="bank"
                       titleStyle={[
                         formData.bankId === bank.id && { fontWeight: 'bold' }
